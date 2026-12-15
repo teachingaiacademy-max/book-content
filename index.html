@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ذكاء الاصطناعي من الصفر إلى الاحتراف</title>
+<meta name="claude:search" content="An interactive 3D book for an Arabic course on artificial intelligence, from zero to pro, with a green and yellow cover. You drag the cover open, pages bend as they turn; each of its eight chapters opens with a full green page carrying its name, then its lessons on calm yellow sticky notes, and the last page holds an empty book-code box. Includes orbit and zoom, and a drawer of stickers and notes to stick on the pages. Looks like a handmade scrapbook on a white table.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header id="top">
+  <h1>الذكاء الاصطناعي من الصفر إلى الاحتراف</h1>
+  <p id="hint">اسحب الغلاف لتفتحه</p>
+  <nav id="acts" hidden>
+    <button type="button" data-a="ccw">↺ تدوير</button>
+    <button type="button" data-a="cw">تدوير ↻</button>
+    <button type="button" data-a="smaller">أصغر</button>
+    <button type="button" data-a="larger">أكبر</button>
+    <button type="button" data-a="fwd">للأمام</button>
+    <button type="button" data-a="back">للخلف</button>
+    <button type="button" data-a="edit" id="act-edit" hidden>كتابة</button>
+    <button type="button" data-a="remove">إزالة</button>
+  </nav>
+</header>
+
+<main id="stage" aria-label="الكتاب">
+  <div id="cam"><div id="orbit"><div id="shift"><div id="book"></div></div></div></div>
+</main>
+
+<footer id="bot">
+  <div id="tray" hidden>
+    <nav id="cats"></nav>
+    <div id="thumbs"></div>
+  </div>
+  <nav id="bar">
+    <button type="button" data-m="turn" class="on">تقليب</button>
+    <button type="button" data-m="stick">لصق</button>
+    <button type="button" data-m="orbit">مدار</button>
+    <span class="gap"></span>
+    <button type="button" id="zout" aria-label="تصغير">−</button>
+    <button type="button" id="zin" aria-label="تكبير">+</button>
+    <span class="gap"></span>
+    <button type="button" id="front">أمامي</button>
+    <button type="button" id="close">إغلاق</button>
+  </nav>
+</footer>
+
+<!-- the book's pages are built here by pages.js from content.js -->
+<div id="faces" hidden></div>
+
+<script src="scraps.js"></script>
+<script src="content.js"></script>
+<script src="pages.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>تحرير نصوص الكتاب</title>
+<meta name="claude:search" content="A private editing page for the words of the 3D book: fields for the title, chapters, lessons, appendices, the book-code page and the labels around the book, with a live preview of the book beside them and buttons to copy or download the updated content file.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light;--ink:#141414;--mute:#6b6b6b;--line:#dcdcdc;--green:#197133;--yellow:#f2b705;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 'Segoe UI',Tahoma,sans-serif;overflow-x:clip}
+button{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:#a9a9a9}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+button.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+button.danger{color:var(--red)}
+button.small{min-height:40px;padding:0 10px;font-size:14px}
+
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px max(16px,3vw);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+header h1{margin:0;font:700 clamp(20px,2.1vw,27px)/1.3 'KO Media',Georgia,serif}
+#status{margin:0;font-size:14px;color:var(--mute)}
+#status.dirty{color:var(--green);font-weight:700}
+header nav{display:flex;flex-wrap:wrap;gap:8px}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:20px max(16px,3vw) 60px;max-width:1500px;margin:0 auto}
+main.split{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+#pv{position:sticky;top:96px;height:calc(100vh - 120px);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#pv iframe{width:100%;height:100%;border:0;display:block}
+@media (max-width:1000px){main.split{grid-template-columns:minmax(0,1fr)}#pv{position:relative;top:0;height:72vh;order:-1}}
+
+.how{border:1px solid var(--line);border-inline-start:5px solid var(--yellow);border-radius:10px;padding:12px 16px;margin-bottom:20px}
+.how b{color:var(--green)}
+.how ol{margin:6px 0 0;padding-inline-start:20px}
+
+section{margin-bottom:28px}
+section>h2{margin:0 0 12px;font:800 20px/1.3 'KO Media',Georgia,serif;color:var(--green)}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px 14px;margin:0 0 14px}
+legend{padding:0 6px;font:700 17px/1.4 'KO Media',Georgia,serif;color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 14px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.fl.wide{grid-column:1/-1}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);width:100%;min-height:44px;padding:8px 12px;border:1px solid #cfcfcf;border-radius:8px;background:#fff}
+textarea{resize:vertical;line-height:1.6}
+input[dir=ltr]{text-align:left}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.list li{display:flex;gap:8px;align-items:center}
+.list li .no{flex:none;width:30px;text-align:center;font-weight:800;color:var(--green)}
+.list li input{flex:1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9;background:#141414;color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
+#toast button{min-height:36px;background:#fff;color:#141414;border:0}
+#manual{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+#manual>div{background:#fff;border-radius:12px;padding:16px;width:min(760px,100%);display:grid;gap:10px}
+#manual textarea{height:50vh;font:13px/1.5 ui-monospace,Consolas,monospace;direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>تحرير نصوص الكتاب</h1>
+    <p id="status">لا تغييرات عن النسخة المنشورة</p>
+  </div>
+  <nav>
+    <button type="button" id="b-preview">إظهار المعاينة</button>
+    <button type="button" id="b-undo" hidden>تراجع</button>
+    <button type="button" id="b-reset">الرجوع إلى النسخة المنشورة</button>
+    <button type="button" id="b-copy">نسخ ملف المحتوى</button>
+    <button type="button" id="b-down" class="pri">تنزيل content.js</button>
+  </nav>
+</header>
+
+<main id="main">
+  <div>
+    <div class="how">
+      <b>كيف تنشر تعديلاتك؟</b>
+      <ol>
+        <li>عدّل النصوص هنا. تُحفظ تلقائيًا كمسودة على هذا الجهاز فقط، وترى أثرها في المعاينة.</li>
+        <li>اضغط «تنزيل content.js» (أو «نسخ ملف المحتوى»).</li>
+        <li>ضع الملف الجديد مكان الملف <b dir="ltr">content.js</b> في مجلد الموقع على الاستضافة.</li>
+      </ol>
+      هذه الصفحة وحدها لا تغيّر الموقع المنشور، فلا يستطيع أحد غيرك تعديل كتابك حتى لو وصل إليها.
+    </div>
+    <form id="f" autocomplete="off"></form>
+  </div>
+  <aside id="pv" hidden><iframe id="frame" title="معاينة الكتاب"></iframe></aside>
+</main>
+
+<div id="toast" role="status" hidden><span id="toast-t"></span><button type="button" id="toast-b" hidden>تراجع</button></div>
+<div id="manual" hidden><div>
+  <b>انسخ النص كاملًا والصقه في الملف content.js</b>
+  <textarea id="manual-t" readonly></textarea>
+  <div class="acts"><button type="button" id="manual-close" class="pri">تم</button></div>
+</div></div>
+
+<script src="content.js"></script>
+<script>
+{
+  const KEY = 'ai-book-draft-v2';
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const PUB = clone(window.BOOK || {});
+  const $ = s => document.querySelector(s);
+  const form = $('#f'), frame = $('#frame'), main = $('#main');
+
+  // the draft keeps the published shape; fields missing from an old draft come from the published file
+  const fill = (d, p) => {
+    if (Array.isArray(p)) return Array.isArray(d) ? d : clone(p);
+    if (p && typeof p === 'object') {
+      const o = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+      for (const k of Object.keys(p)) o[k] = fill(o[k], p[k]);
+      return o;
+    }
+    return typeof d === 'string' ? d : p;
+  };
+  // a draft belongs to the content.js it was written over: if that file changed, start from the new one
+  const BASE = JSON.stringify(PUB);
+  let data = null, stale = null;
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && d.base === BASE) data = d.data;
+    else if (d) stale = JSON.stringify(d.data) !== d.base ? d.data : null;
+    else stale = JSON.parse(localStorage.getItem('ai-book-draft') || 'null');
+  } catch { data = null; }
+  data = fill(data, PUB);
+  const saveDraft = () => { try { localStorage.setItem(KEY, JSON.stringify({ base: BASE, data })); } catch { /* storage off */ } };
+
+  const history = [];
+  const keep = () => { history.push(clone(data)); if (history.length > 40) history.shift(); $('#b-undo').hidden = false; };
+
+  /* ---------- the form ---------- */
+  const get = p => p.split('.').reduce((a, k) => a == null ? a : a[k], data);
+  const put = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], data)[last] = v; };
+  const inp = (label, p, o = {}) => `<label class="fl${o.wide ? ' wide' : ''}"><span>${label}</span>${
+    o.area ? `<textarea data-p="${p}" rows="${o.rows || 2}"></textarea>` : `<input data-p="${p}"${o.ltr ? ' dir="ltr" inputmode="url"' : ''}>`}</label>`;
+  const list = (p, word) => `<ol class="list">${get(p).map((_, j) => `<li><span class="no">${j + 1}</span><input data-p="${p}.${j}" aria-label="${word} ${j + 1}"><button type="button" class="small danger" data-a="del-item" data-p="${p}" data-j="${j}">حذف</button></li>`).join('')}</ol>
+    <div class="acts"><button type="button" class="small" data-a="add-item" data-p="${p}">+ إضافة ${word}</button></div>`;
+
+  function render() {
+    const ch = data.chapters.map((c, i) => `<fieldset><legend>الفصل ${i + 1}</legend>
+      <div class="grid">${inp('عنوان الفصل', `chapters.${i}.title`, { wide: true })}${inp('عدد الدروس (عنوان صفحة الدروس)', `chapters.${i}.count`)}</div>
+      ${list(`chapters.${i}.lessons`, 'درس')}
+      <div class="acts">
+        <button type="button" class="small" data-a="up" data-i="${i}"${i ? '' : ' disabled'}>نقل للأعلى</button>
+        <button type="button" class="small" data-a="down" data-i="${i}"${i < data.chapters.length - 1 ? '' : ' disabled'}>نقل للأسفل</button>
+        <button type="button" class="small danger" data-a="del-chap" data-i="${i}">حذف الفصل</button>
+      </div></fieldset>`).join('');
+    form.innerHTML = `
+      <section><h2>الغلاف وصفحة العنوان</h2><div class="grid">
+        ${inp('عنوان الكتاب', 'title')}${inp('العنوان الفرعي', 'subtitle')}${inp('اسم الأكاديمية', 'academy', { wide: true })}
+      </div></section>
+      <section><h2>الفصول والدروس</h2>${ch}
+        <div class="acts"><button type="button" data-a="add-chap">+ إضافة فصل</button></div></section>
+      <section><h2>الملاحق</h2><fieldset><legend>الملاحق</legend>
+        <div class="grid">${inp('العنوان', 'appendices.title')}${inp('العدد (عنوان الصفحة)', 'appendices.count')}</div>
+        ${list('appendices.items', 'ملحق')}</fieldset></section>
+      <section><h2>صفحة كود الكتاب</h2><div class="grid">
+        ${inp('عنوان المربع', 'code.title')}${inp('عنوان سطر الفيديوهات', 'code.videosLabel')}
+        ${inp('رابط موقع الفيديوهات (يبدأ بـ https://)', 'code.videosUrl', { ltr: true, wide: true })}
+      </div></section>
+      <section><h2>كلمات تتكرر في الكتاب</h2><div class="grid">
+        ${inp('كلمة «الفصل»', 'words.chapter')}${inp('كلمة «الدرس»', 'words.lesson')}${inp('كلمة «الملحق»', 'words.appendix')}
+        <label class="fl wide"><span>الترتيب (الأول، الثاني…) — كلمة في كل سطر</span><textarea data-p="words.ordinals" data-lines="1" rows="4"></textarea></label>
+      </div></section>
+      <section><h2>النصوص حول الكتاب</h2><div class="grid">
+        ${inp('العنوان أعلى الصفحة', 'site.title', { wide: true })}
+        ${inp('تلميح والكتاب مغلق', 'site.hintCover')}${inp('تلميح أثناء التقليب', 'site.hintPage')}
+        ${inp('تلميح عند الغلاف الخلفي', 'site.hintBack')}${inp('تلميح وضع اللصق', 'site.hintStick')}
+        ${inp('تلميح وضع المدار', 'site.hintOrbit', { wide: true })}
+        ${inp('زر «تقليب»', 'site.turn')}${inp('زر «لصق»', 'site.stick')}${inp('زر «مدار»', 'site.orbit')}
+        ${inp('زر «أمامي»', 'site.front')}${inp('زر «إغلاق»', 'site.close')}
+      </div></section>`;
+    // values go in as plain text, never as markup
+    for (const el of form.querySelectorAll('[data-p]:not(button)')) {
+      const v = get(el.dataset.p);
+      el.value = el.dataset.lines ? (v || []).join('\n') : v ?? '';
+    }
+  }
+
+  /* ---------- saving the draft and refreshing the preview ---------- */
+  let tSave, tPrev;
+  const same = () => JSON.stringify(data) === JSON.stringify(PUB);
+  function changed() {
+    const s = $('#status');
+    s.textContent = same() ? 'لا تغييرات عن النسخة المنشورة' : 'تعديلات غير منشورة — محفوظة كمسودة على هذا الجهاز';
+    s.classList.toggle('dirty', !same());
+    clearTimeout(tSave);
+    tSave = setTimeout(saveDraft, 250);
+    clearTimeout(tPrev);
+    tPrev = setTimeout(() => { if (!$('#pv').hidden) { try { frame.contentWindow.location.reload(); } catch { /* not loaded */ } } }, 700);
+  }
+  form.addEventListener('input', e => {
+    const el = e.target.closest('[data-p]');
+    if (!el || el.tagName === 'BUTTON') return;
+    put(el.dataset.p, el.dataset.lines ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : el.value);
+    changed();
+  });
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (!b) return;
+    const a = b.dataset.a, i = +b.dataset.i;
+    keep();
+    if (a === 'add-item') get(b.dataset.p).push('');
+    else if (a === 'del-item') get(b.dataset.p).splice(+b.dataset.j, 1);
+    else if (a === 'add-chap') data.chapters.push({ title: '', count: '', lessons: [''] });
+    else if (a === 'del-chap') { data.chapters.splice(i, 1); toast('حُذف الفصل', true); }
+    else if (a === 'up' && i > 0) [data.chapters[i - 1], data.chapters[i]] = [data.chapters[i], data.chapters[i - 1]];
+    else if (a === 'down' && i < data.chapters.length - 1) [data.chapters[i + 1], data.chapters[i]] = [data.chapters[i], data.chapters[i + 1]];
+    render();
+    changed();
+    // put the cursor in the field just added
+    const fresh = a === 'add-chap' ? `chapters.${data.chapters.length - 1}.title`
+      : a === 'add-item' ? `${b.dataset.p}.${get(b.dataset.p).length - 1}` : '';
+    if (fresh) form.querySelector(`input[data-p="${fresh}"]`)?.focus();
+  });
+
+  /* ---------- buttons ---------- */
+  let tToast;
+  function toast(text, undo = false) {
+    $('#toast-t').textContent = text;
+    $('#toast-b').hidden = !undo;
+    $('#toast').hidden = false;
+    clearTimeout(tToast);
+    tToast = setTimeout(() => { $('#toast').hidden = true; }, 5000);
+  }
+  function undoLast() {
+    const prev = history.pop();
+    if (!prev) return;
+    data = prev;
+    $('#b-undo').hidden = !history.length;
+    $('#toast').hidden = true;
+    render();
+    changed();
+  }
+  $('#b-undo').addEventListener('click', undoLast);
+  $('#toast-b').addEventListener('click', undoLast);
+  $('#b-reset').addEventListener('click', () => {
+    if (same()) return toast('لا توجد تعديلات للرجوع عنها');
+    keep();
+    data = clone(PUB);
+    render();
+    changed();
+    toast('رجعت النصوص إلى النسخة المنشورة', true);
+  });
+  // the file that replaces content.js on the host
+  const tidy = v => Array.isArray(v) ? v.map(tidy).filter(x => x !== '') : v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : typeof v === 'string' ? v.trim() : v;
+  const fileText = () => '/* All the writing in the book and around it.\n   Edit it from the admin page, then replace this file on the host. */\nwindow.BOOK = '
+    + JSON.stringify(tidy(data), null, 2).replace(/</g, '\\u003c') + ';\n';
+  $('#b-copy').addEventListener('click', async () => {
+    const text = fileText();
+    try { await navigator.clipboard.writeText(text); toast('نُسخ ملف المحتوى. الصقه في content.js'); }
+    catch { $('#manual-t').value = text; $('#manual').hidden = false; $('#manual-t').select(); }
+  });
+  $('#manual-close').addEventListener('click', () => { $('#manual').hidden = true; });
+  $('#b-down').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([fileText()], { type: 'text/javascript;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'content.js';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('إن لم يبدأ التنزيل، استعمل «نسخ ملف المحتوى»');
+  });
+  $('#b-preview').addEventListener('click', () => {
+    const pv = $('#pv'), open = pv.hidden;
+    pv.hidden = !open;
+    main.classList.toggle('split', open);
+    $('#b-preview').textContent = open ? 'إخفاء المعاينة' : 'إظهار المعاينة';
+    if (open) {
+      saveDraft();
+      if (!frame.getAttribute('src')) frame.src = 'index.html#preview';
+      else frame.contentWindow.location.reload();
+    }
+  });
+
+  render();
+  changed();
+  if (stale) {
+    history.push(fill(stale, PUB));
+    $('#b-undo').hidden = false;
+    toast('تغيّر ملف المحتوى، فبدأنا من النسخة الجديدة. مسودتك السابقة في زر «تراجع»');
+  }
+}
+</script>
+</body>
+</html>
