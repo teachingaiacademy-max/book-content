@@ -1,0 +1,3 @@
+/* KO Media Black, the book's lettering: one weight, drawn a little small, so it is scaled up.
+   It has no Latin letters: those fall back to Georgia Bold. */
+@font-face{font-family:'KO Media';src:url(assets/fonts/ko-media-black.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap;size-adjust:112%}
