@@ -12,18 +12,12 @@
   const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
   const RAD = Math.PI / 180;
 
-  /* ---------- saved layout ---------- */
-  const KEY = 'ai-book-layout-v4', OLD = 'ai-book-layout-v3';
-  const PREVIEW = location.hash === '#preview'; // the admin preview shows the words alone
-  let saved = {};
-  try {
-    const now = PREVIEW ? '{}' : localStorage.getItem(KEY);
-    if (now) saved = JSON.parse(now) || {};
-    else // the lesson notes were redesigned: take them fresh, keep the reader's own stickers
-      for (const [f, list] of Object.entries(JSON.parse(localStorage.getItem(OLD) || '{}') || {}))
-        if (Array.isArray(list)) saved[f] = [...(DEFAULT[f] || []), ...list.filter(o => o && o.t !== 'lesson')];
-  } catch { saved = {}; }
-  const persist = () => { if (PREVIEW) return; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* private mode */ } };
+  /* ---------- the pages' stickers ----------
+     Visitors may move, write and stick as they like, but nothing is kept: a refresh, or another
+     visitor, always finds the book as it was made. */
+  for (const k of ['ai-book-layout-v1', 'ai-book-layout-v2', 'ai-book-layout-v3', 'ai-book-layout-v4']) {
+    try { localStorage.removeItem(k); } catch { /* storage off */ } // left by earlier versions
+  }
   const clone = v => JSON.parse(JSON.stringify(v));
   const state = {};
   const undoStack = [];
@@ -122,31 +116,16 @@
     pool.delete(i);
     copySoon(500);
   }
-  let cleaned = false;
   for (const f of Object.keys(faceById)) {
-    const base = DEFAULT[f] || [];
-    const list = Array.isArray(saved[f]) ? saved[f] : base;
-    state[f] = clone(list).filter(o => TYPES[o.t]);
-    // lesson cards always show the titles from content.js, even on a saved layout
-    for (const o of state[f]) {
-      const d = base.find(b => b.id === o.id);
-      if (d && d.t === 'lesson') Object.assign(o, { k: d.k, tx: d.tx, h: d.h, v: d.v });
-    }
-    // stickers live on the pages only: none on the printed covers, none left floating off a page
-    const fc = faceById[f], L = leaves[+fc.dataset.leaf], n = state[f].length;
-    state[f] = fc.classList.contains('cover') ? [] : state[f].filter(o => o.x > -30 && o.x < L.w + 30 && o.y > -30 && o.y < L.h + 30);
-    if (state[f].length !== n && Array.isArray(saved[f])) { saved[f] = state[f]; cleaned = true; }
+    state[f] = clone(DEFAULT[f] || []).filter(o => TYPES[o.t]);
     renderFace(f);
   }
-  if (cleaned) persist();
   const maxZ = list => list.reduce((m, o) => Math.max(m, o.z), 0);
   function snapshot(f, list = state[f]) {
     undoStack.push({ f, list: clone(list) });
     if (undoStack.length > 40) undoStack.shift();
   }
   function commit(f) {
-    saved[f] = state[f];
-    persist();
     renderFace(f);
     staleCopy(f);
     markSel();
@@ -566,8 +545,6 @@
       if (o && o.tx !== tx) {
         snapshot(f);
         o.tx = tx;
-        saved[f] = state[f];
-        persist();
       }
     }, { once: true });
   }
